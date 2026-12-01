@@ -108,3 +108,10 @@ alabanza, karaoke cristiano, letra, salmo 150, alabadle, alabad a Dios en su san
   4. La línea cambia 0.12 s antes (antes 0.3 s) y la anterior queda visible arriba mientras se sostiene la última palabra.
 - Ritmo: 139.7 BPM (`ritmo.json`).
 - Render: `CANCION=audio/alabadle.mp3 PARTES=4 animacion/render.sh 006-alabadle-karaoke`
+
+## Short — primer coro (`renders/short-alabadle-coro.mp4`, 1080×1920, 0:31)
+**Título:** ¡Alabadle, alabadle! 🎺 Canta el coro #Shorts
+**Descripción:** Canta con nosotros el coro de «Alabadle» (Salmo 150). Canción completa en el canal. #Alabanza #Karaoke #Shorts
+- Datos: `python3 animacion/herramientas/recorte-karaoke.py animacion/escenas/006-alabadle-karaoke.datos.js animacion/escenas/short-alabadle-coro.datos.js coro1` → imprime inicio (87.42 s) y duración (30.76 s).
+- Audio: `ffmpeg -ss 87.423 -t 30.76 -i audio/alabadle.mp3 -af "afade=t=in:d=0.15,afade=t=out:st=29.36:d=1.4" -b:a 320k audio/alabadle-short-coro.mp3`
+- Render: `CANCION=audio/alabadle-short-coro.mp3 PARTES=4 animacion/render.sh short-alabadle-coro`

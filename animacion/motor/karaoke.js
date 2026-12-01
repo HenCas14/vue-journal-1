@@ -481,7 +481,7 @@ function cannonsOnBeats(ctx, t, every, seed) {
 // ============================================================================
 // MOTOR DE LETRA CENTRADA (karaoke clásico): anterior arriba (tenue, ya coloreada), actual al centro
 // (se rellena palabra por palabra), siguiente abajo. Las líneas se agrupan en "bloques" separados por pausas.
-// o: { cy, dy, maxW, etiquetas (false = sin la etiqueta SOLISTA/CORO/VOZ) }
+// o: { cy, dy, maxW, etiquetas (false = sin la etiqueta SOLISTA/CORO/VOZ), wrap (partir en 2 renglones: verticales) }
 // ============================================================================
 const K_STY = {
   solista: { size: 112, font: 'Lilita', base: '#ffffff', hi: () => PAL.gold, chip: 'SOLISTA', chipC: PAL.mint },
@@ -497,21 +497,27 @@ function kPrep(L, gap = 3) {
   B.forEach(ls => { ls.a = ls[0].inA; ls.b = ls[ls.length - 1].b + 1.2; });
   return B;
 }
-function kLayout(ctx, l, maxW) {
+function kLayout(ctx, l, maxW, wrap = false) {
+  // Mide la línea; si no cabe, la reduce. Con wrap (videos verticales) la parte en dos renglones equilibrados.
   const st = K_STY[l.voz]; let s = st.size; ctx.font = `${s}px ${st.font}`;
-  let ws = l.words.map(w => ctx.measureText(w[0]).width), sp = s * 0.3, tot = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
-  if (tot > maxW) { s *= maxW / tot; ctx.font = `${s}px ${st.font}`; ws = l.words.map(w => ctx.measureText(w[0]).width); sp = s * 0.3; tot = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); }
-  let x = -tot / 2; const xs = ws.map(w => { const c = x + w / 2; x += w + sp; return c; });
-  return { s, ws, xs, tot, st };
+  const ws0 = l.words.map(w => ctx.measureText(w[0]).width), sp0 = s * 0.3, n = ws0.length;
+  const rowW = (a, b) => ws0.slice(a, b).reduce((x, y) => x + y, 0) + sp0 * (b - a - 1);
+  let rows = [[0, n]];
+  if (wrap && n > 1 && rowW(0, n) > maxW) { let best = 1, bw = 1e9; for (let k = 1; k < n; k++) { const m = Math.max(rowW(0, k), rowW(k, n)); if (m < bw) { bw = m; best = k; } } rows = [[0, best], [best, n]]; }
+  const widest = Math.max(...rows.map(([a, b]) => rowW(a, b))), k = Math.min(1, maxW / widest);
+  s *= k; const ws = ws0.map(w => w * k), sp = sp0 * k, lh = s * 1.08;
+  const xs = [], ys = [];
+  rows.forEach(([a, b], r) => { let x = -rowW(a, b) * k / 2; for (let i = a; i < b; i++) { xs[i] = x + ws[i] / 2; ys[i] = (r - (rows.length - 1) / 2) * lh; x += ws[i] + sp; } });
+  return { s, ws, xs, ys, tot: widest * k, rows: rows.length, st };
 }
-function kLine(ctx, t, l, cx, cy, sc, alpha, maxW, cur) {
-  const lay = kLayout(ctx, l, maxW), st = lay.st, s = lay.s;
+function kLine(ctx, t, l, cx, cy, sc, alpha, maxW, cur, wrap = false) {
+  const lay = kLayout(ctx, l, maxW, wrap), st = lay.st, s = lay.s;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.globalAlpha = alpha;
   const hi = st.hi(ctx, lay.tot);
   l.words.forEach(([str, a, b], i) => {
     const x = lay.xs[i], ww = lay.ws[i], f = clamp((t - a) / Math.max(0.12, b - a)), born = t - a;
     const k = cur && born >= 0 && born < 0.28 ? Math.sin(born / 0.28 * Math.PI) : 0;
-    ctx.save(); ctx.translate(x, -12 * k); ctx.scale(1 + 0.14 * k, 1 + 0.14 * k);
+    ctx.save(); ctx.translate(x, lay.ys[i] - 12 * k); ctx.scale(1 + 0.14 * k, 1 + 0.14 * k);
     if (l.voz === 'hablado') {
       text(ctx, str, 0, 0, { size: s, font: st.font, fill: st.base, lw: s * 0.12 });
       const e = ease.out(clamp(born / 0.35)); if (e > 0) { ctx.globalAlpha = alpha * e; ctx.translate(0, (1 - e) * 16); text(ctx, str, 0, 0, { size: s, font: st.font, fill: hi, lw: s * 0.12 }); }
@@ -528,7 +534,7 @@ function karaokeCentro(ctx, t, L, B, o = {}) {
   const blk = B.find(b => t >= b.a - 0.2 && t < b.b + 0.45); if (!blk) return;
   const app = ease.out(clamp((t - blk.a) / 0.4)), dis = ease.in(clamp((t - blk.b) / 0.45)), vis = app * (1 - dis);
   // velo oscuro suave detrás de la letra (legible sobre cualquier fondo)
-  ctx.save(); ctx.globalAlpha = vis; ctx.translate(W / 2, CY); ctx.scale(1, 0.34);
+  ctx.save(); ctx.globalAlpha = vis; ctx.translate(W / 2, CY); ctx.scale(1, o.wrap ? 0.6 : 0.34);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1050); g.addColorStop(0, 'rgba(14,6,40,0.55)'); g.addColorStop(0.6, 'rgba(14,6,40,0.32)'); g.addColorStop(1, 'rgba(14,6,40,0)');
   ctx.fillStyle = g; ctx.fillRect(-1100, -1100, 2200, 2200); ctx.restore();
   let ci = 0; blk.forEach((l, j) => { if (t >= l.inA) ci = j; });
@@ -539,17 +545,18 @@ function karaokeCentro(ctx, t, L, B, o = {}) {
     const off = j - sPos, ao = Math.abs(off); if (ao > 1.6) return;
     const sc = lerp(1, 0.58, Math.min(1, ao)) * (j === ci ? beat : 1), al = (ao <= 1 ? lerp(1, 0.5, ao) : 0.5 * (1.6 - ao) / 0.6) * vis;
     const pop = j === 0 && ci === 0 ? 0.7 + 0.3 * ease.back(clamp((t - blk.a) / 0.5)) : 1;
-    const lay = kLine(ctx, t, l, W / 2, CY + off * DY - 40 * dis, sc * pop, al, maxW, j === ci);
+    const lay = kLine(ctx, t, l, W / 2, CY + off * DY - 40 * dis, sc * pop, al, maxW, j === ci, o.wrap);
     if (j === ci) curLay = lay;
   });
   if (!curLay) return;
   // etiqueta de quién canta + cuenta regresiva antes de un bloque
   const x0 = W / 2 - curLay.tot / 2 * Math.min(1, beat), st = K_STY[cl.voz];
   const ca = vis * (ci > 0 ? 1 : 1) * clamp((t - cl.inA) / 0.3 + (ci > 0 ? 1 : 0));
-  const cw = o.etiquetas === false ? -34 : pill(ctx, x0, CY - 98, st.chip, st.chipC, ca, 28); // o.etiquetas:false oculta SOLISTA/CORO
+  const cyT = CY - 98 - (curLay.rows - 1) * curLay.s * 0.54; // encima del primer renglón
+  const cw = o.etiquetas === false ? -34 : pill(ctx, x0, cyT, st.chip, st.chipC, ca, 28); // o.etiquetas:false oculta SOLISTA/CORO
   if (ci === 0 && t < cl.a) {
     const nd = Math.min(3, Math.ceil((cl.a - t) / (PER * 1.5)));
-    for (let i = 0; i < 3; i++) { const on = i < nd; ctx.save(); ctx.translate(x0 + cw + 34 + i * 44, CY - 98); const s = on ? 1 + 0.25 * pulse(t, 8) : 0.5; ctx.scale(s, s);
+    for (let i = 0; i < 3; i++) { const on = i < nd; ctx.save(); ctx.translate(x0 + cw + 34 + i * 44, cyT); const s = on ? 1 + 0.25 * pulse(t, 8) : 0.5; ctx.scale(s, s);
       ctx.globalAlpha = vis * (on ? 1 : 0.25); ctx.fillStyle = [PAL.coral, PAL.gold, PAL.mint][i]; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill(); ctx.restore(); }
   }
 }
