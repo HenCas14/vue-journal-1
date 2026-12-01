@@ -26,7 +26,9 @@ window.frameData = (t, type) => { renderAt(t); return ctx.canvas.toDataURL(type 
 const s = document.createElement('script'); s.src = `../escenas/${nombre}.js`;
 // Datos opcionales de la escena (p. ej. tiempos de la narración)
 const datos = document.createElement('script'); datos.src = `../escenas/${nombre}.datos.js`;
-datos.onload = datos.onerror = () => document.body.appendChild(s);
+// Biblioteca de videos karaoke (usa RITMO/LETRA si la escena los trae), luego la escena
+const kar = document.createElement('script'); kar.src = 'karaoke.js'; kar.onload = kar.onerror = () => document.body.appendChild(s);
+datos.onload = datos.onerror = () => document.body.appendChild(kar);
 s.onload = async () => {
   await document.fonts.load('80px Lilita'); await document.fonts.load('80px Fredoka');
   window.READY = true;

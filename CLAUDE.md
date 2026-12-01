@@ -24,3 +24,12 @@ Es el estándar de calidad obligatorio ("PRO"). Los modelos base están en `cana
 
 Shorts: escenas cuyo nombre contiene `short` se renderizan en vertical (1080×1920).
 Los `.mp4` y los audios no se guardan en git: entrégalos al usuario y recuérdale descargarlos.
+
+## Videos karaoke (canciones del usuario, hechas con Suno)
+La letra suele venir dentro del MP3 (`ffprobe -show_entries format_tags`). Sin Leo; horizontal; letra al centro (`karaokeCentro`).
+1. `guiones/NNN-tema/letra.txt` con encabezados `[seccion | solista|coro|hablado]`; comprobar con la alineación que cada sección se canta de verdad (Suno a veces omite un coro marcado).
+2. Voz aislada: `python3 animacion/herramientas/separar-voz.py audio/X.mp3 audio/X-voz.wav UVR-MDX-NET-Voc_FT.onnx` (modelo en github.com/TRvlvr/model_repo, releases).
+3. Alinear la voz aislada con ElevenLabs forced-alignment → `alineacion/voz.json`; ritmo: `python3 animacion/herramientas/ritmo.py audio/X.mp3 guiones/NNN/ritmo.json`.
+4. Datos: `python3 animacion/herramientas/letra-karaoke.py letra.txt alineacion/voz.json ritmo.json animacion/escenas/NNN-tema.datos.js --voz audio/X-voz.wav` (atrasa cada palabra al ataque real: nunca adelantar la letra).
+5. Escena con `animacion/motor/karaoke.js` (ver `006-alabadle-karaoke.js`): escenarios nuevos por sección, figuras en los bordes, centro libre para la letra.
+6. Render: `CANCION=audio/X.mp3 PARTES=4 animacion/render.sh NNN-tema` (el audio es la canción tal cual).
