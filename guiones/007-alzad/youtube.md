@@ -103,3 +103,10 @@ alabanza, karaoke cristiano, letra, salmo 24, alzad oh puertas, puertas eternas,
 - Voz aislada (`separar-voz.py`) → alineación ElevenLabs (`alineacion/voz.json`) → `letra-karaoke.py --voz` (65 palabras atrasadas al ataque real; nunca se adelanta).
 - Ritmo: 139.7 BPM (`ritmo.json`).
 - Render: `CANCION=audio/alzad.mp3 PARTES=4 animacion/render.sh 007-alzad-karaoke`
+
+## Short — primer coro (`renders/short-alzad-coro.mp4`, 1080×1920, 0:31)
+**Título:** ¡Alzad, alzad, puertas eternas! 👑 Canta el coro #Shorts
+**Descripción:** Canta con nosotros el coro de «Alzad puertas eternas» (Salmo 24). Canción completa en el canal. #Alabanza #Karaoke #Shorts
+- Datos: `python3 animacion/herramientas/recorte-karaoke.py animacion/escenas/007-alzad-karaoke.datos.js animacion/escenas/short-alzad-coro.datos.js coro1` → inicio 88.549 s, duración 30.85 s.
+- Audio: `ffmpeg -ss 88.549 -t 30.85 -i audio/alzad.mp3 -af "afade=t=in:d=0.15,afade=t=out:st=29.45:d=1.4" -b:a 320k audio/alzad-short-coro.mp3`
+- Render: `CANCION=audio/alzad-short-coro.mp3 PARTES=4 animacion/render.sh short-alzad-coro`
