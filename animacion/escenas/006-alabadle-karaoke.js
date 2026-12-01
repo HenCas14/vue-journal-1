@@ -15,11 +15,11 @@ const SECS = [
   { id: 'verso1', a: snap(first('verso1').a - 0.6), name: 'VERSO 1', acc: PAL.mint, draw: scenePlaneta },
   { id: 'precoro1', a: snap(first('precoro1').a - 0.4), name: 'PRE-CORO', acc: PAL.coral, draw: sceneTambores },
   { id: 'coro1', a: snap(first('coro1').a - 0.6), name: 'CORO', acc: PAL.gold, draw: sceneArcoiris },
-  { id: 'cuerdas', a: snap(last('coro1').b + 1.0), name: 'INSTRUMENTAL', acc: PAL.purple, draw: sceneCuerdas },
+  { id: 'cuerdas', a: snap(last('coro1').b + 1.0), name: 'INSTRUMENTAL', acc: PAL.purple, draw: sceneCuerdas, chip: true },
   { id: 'verso2', a: snap(first('verso2').a - 0.6), name: 'VERSO 2', acc: PAL.orange, draw: sceneCiudad },
   { id: 'precoro2', a: snap(first('precoro2').a - 0.4), name: 'PRE-CORO', acc: PAL.gold, draw: sceneCimbalos },
   { id: 'coro2', a: snap(first('coro2').a - 0.6), name: 'CORO', acc: PAL.sky, draw: sceneMar },
-  { id: 'banda', a: snap(last('coro2').b + 3.0), name: 'SOLO INSTRUMENTAL', acc: PAL.pink, draw: sceneBanda },
+  { id: 'banda', a: snap(last('coro2').b + 3.0), name: 'SOLO INSTRUMENTAL', acc: PAL.pink, draw: sceneBanda, chip: true },
   { id: 'coro3', a: snap(first('coro3').a - 0.6), name: 'CORO FINAL', acc: PAL.mint, draw: sceneAurora },
   { id: 'final', a: snap(first('final').a - 0.4), name: '¡OTRA VEZ!', acc: PAL.gold, draw: sceneGranFinal },
   { id: 'cierre', a: snap(FIN_VOZ + 4.5), name: '¡ALABADLE!', acc: PAL.gold, draw: sceneCierre },
@@ -64,8 +64,6 @@ function sceneAmanecer(ctx, t, lt, d) {
   [...word].forEach((ch, i) => { const cw = ctx.measureText(ch).width, sc = pop(lt, s0 + i * PER * 0.75, 0.7);
     if (sc > 0) { ctx.save(); ctx.translate(x + cw / 2, 430 + Math.sin(t * 3 + i) * 10 - 20 * pulse(t + i * 0.08, 7)); ctx.scale(sc, sc); ctx.rotate(Math.sin(t * 2 + i) * 0.05); text(ctx, ch, 0, 0, { size: 210, fill: CONF[i % CONF.length], lw: 28 }); ctx.restore(); }
     x += cw; });
-  const sub = ease.out(prog(lt, s0 + 9 * PER, s0 + 11 * PER));
-  if (sub > 0) { ctx.globalAlpha = sub * tA; text(ctx, 'SALMO 150', W / 2, 590 + (1 - sub) * 30, { size: 66, fill: '#ffffff', lw: 12 }); ctx.globalAlpha = tA; }
   ctx.restore();
 }
 function scenePlaneta(ctx, t, lt, d) {
@@ -212,7 +210,12 @@ function sceneCierre(ctx, t, lt, d) {
   const k = ease.back(prog(lt, 0.2, 1.0)), p = pulse(t, 6);
   ctx.save(); ctx.translate(W / 2, 470 - 14 * p); ctx.scale(k * (1 + 0.04 * p), k * (1 + 0.04 * p)); ctx.rotate(Math.sin(t * 2) * 0.02);
   text(ctx, '¡ALABADLE!', 0, 0, { size: 230, fill: PAL.gold, lw: 32 }); ctx.restore();
-  const s2 = ease.out(prog(lt, 1.0, 1.8)); if (s2 > 0) { ctx.globalAlpha = s2; text(ctx, 'Todo lo que respira alabe al Señor · Salmo 150', W / 2, 660, { size: 54, fill: '#ffffff', lw: 10 }); ctx.globalAlpha = 1; }
+  // cita: el versículo en un renglón y la referencia debajo, alineada a la derecha del versículo
+  const s2 = ease.out(prog(lt, 1.0, 1.8)), s3 = ease.out(prog(lt, 1.5, 2.3)), vs = 'Todo lo que respira alabe al Señor';
+  ctx.font = '58px Lilita'; const vw = ctx.measureText(vs).width;
+  if (s2 > 0) { ctx.globalAlpha = s2; text(ctx, vs, W / 2, 650 + (1 - s2) * 20, { size: 58, fill: '#ffffff', lw: 10 }); }
+  if (s3 > 0) { ctx.globalAlpha = s3; text(ctx, 'Salmo 150:6', W / 2 + vw / 2, 722 + (1 - s3) * 20, { size: 44, fill: PAL.gold, lw: 8, align: 'right' }); }
+  ctx.globalAlpha = 1;
   people(ctx, t, H + 80, 20, 87, 'rgba(20,6,40,0.95)', 1.4);
 }
 
@@ -231,11 +234,11 @@ SCENE.render = function (ctx, t) {
   postFX(ctx, t, { bloom: 0.4, vignette: 0.3 });
   if (si > 0 && lt < 0.22) { ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - lt / 0.22)})`; ctx.fillRect(0, 0, W, H); }
   for (const s of SECS) if (s.a > 0 && Math.abs(t - s.a) < 0.6 && s.id !== 'fanfarria' && s.id !== 'cierre') wipe(ctx, t, s.a - 0.42);
-  // cabecera: sección (arriba a la izquierda) y título (arriba a la derecha)
+  // cabecera: etiqueta solo en los instrumentales (chip: true) y título arriba a la derecha
   const hk = ease.back(prog(lt, 0.1, 0.6));
-  if (si > 0 || t > 3) { ctx.save(); ctx.translate(70 - (1 - hk) * 300, 74 + Math.sin(t * 2) * 3); pill(ctx, 0, 0, sec.name, sec.acc, 1, 34); ctx.restore(); }
+  if (sec.chip) { ctx.save(); ctx.translate(70 - (1 - hk) * 300, 74 + Math.sin(t * 2) * 3); pill(ctx, 0, 0, sec.name, sec.acc, 1, 34); ctx.restore(); }
   const ta = clamp((t - 2) / 1.5) * (sec.id === 'cierre' ? 1 - clamp(lt / 0.5) : 1);
   if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.translate(W - 70, 74); const p = pulse(t, 6); ctx.scale(1 + 0.05 * p, 1 + 0.05 * p); text(ctx, 'ALABADLE', 0, 0, { size: 52, fill: PAL.gold, lw: 9, align: 'right' }); ctx.restore(); }
-  karaokeCentro(ctx, t, L, BLOQUES, { cy: 520, dy: 150, maxW: 1700 });
+  karaokeCentro(ctx, t, L, BLOQUES, { cy: 520, dy: 150, maxW: 1700, etiquetas: false });
   const fade = prog(t, DUR - 1.6, DUR - 0.1); if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
 };

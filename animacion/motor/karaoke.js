@@ -481,7 +481,7 @@ function cannonsOnBeats(ctx, t, every, seed) {
 // ============================================================================
 // MOTOR DE LETRA CENTRADA (karaoke clásico): anterior arriba (tenue, ya coloreada), actual al centro
 // (se rellena palabra por palabra), siguiente abajo. Las líneas se agrupan en "bloques" separados por pausas.
-// o: { cy, dy, sizes:{solista,coro,hablado}, maxW, gap, acc(t)->color del borde de la etiqueta }
+// o: { cy, dy, maxW, etiquetas (false = sin la etiqueta SOLISTA/CORO/VOZ) }
 // ============================================================================
 const K_STY = {
   solista: { size: 112, font: 'Lilita', base: '#ffffff', hi: () => PAL.gold, chip: 'SOLISTA', chipC: PAL.mint },
@@ -546,7 +546,7 @@ function karaokeCentro(ctx, t, L, B, o = {}) {
   // etiqueta de quién canta + cuenta regresiva antes de un bloque
   const x0 = W / 2 - curLay.tot / 2 * Math.min(1, beat), st = K_STY[cl.voz];
   const ca = vis * (ci > 0 ? 1 : 1) * clamp((t - cl.inA) / 0.3 + (ci > 0 ? 1 : 0));
-  const cw = pill(ctx, x0, CY - 98, st.chip, st.chipC, ca, 28);
+  const cw = o.etiquetas === false ? -34 : pill(ctx, x0, CY - 98, st.chip, st.chipC, ca, 28); // o.etiquetas:false oculta SOLISTA/CORO
   if (ci === 0 && t < cl.a) {
     const nd = Math.min(3, Math.ceil((cl.a - t) / (PER * 1.5)));
     for (let i = 0; i < 3; i++) { const on = i < nd; ctx.save(); ctx.translate(x0 + cw + 34 + i * 44, CY - 98); const s = on ? 1 + 0.25 * pulse(t, 8) : 0.5; ctx.scale(s, s);
